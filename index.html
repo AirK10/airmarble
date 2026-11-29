@@ -1633,7 +1633,7 @@ function renderTokens(s){
 }
 addEventListener("resize",()=>{if(S)renderTokens(S);});
 // 말 이동: 화면에 보이는 위치(DPOS)를 실제 위치까지 한 칸씩 옮김. 주사위가 멈춘 뒤 시작
-const HOPMS=260;let PS=null,FUNDV=0;let DPOS={},MOVING=false,MVT=0,MVRN=null,MVWAIT=0,HOP={};
+const HOPMS=260;let PS=null,FUNDV=0;let DPOS={},MOVING=false,MVT=0,MVRN=null,MVWAIT=0,HOP={},MVR=0;
 function syncMove(s){
   const lobby=s.phase==="lobby";
   if(s.rn!==MVRN){if(MVRN!==null&&!lobby)MVWAIT=Date.now()+1150;MVRN=s.rn;}
@@ -1641,6 +1641,7 @@ function syncMove(s){
   s.players.forEach(p=>{if(DPOS[p.id]==null||lobby||p.out){DPOS[p.id]=p.pos;return;}if(DPOS[p.id]!==p.pos)lag=true;});
   MOVING=lag;
   if(lag&&!MVT)MVT=setTimeout(stepMove,Math.max(0,MVWAIT-Date.now()));
+  else if(!lag&&MVWAIT>Date.now()){clearTimeout(MVR);MVR=setTimeout(()=>{MVR=0;if(S&&!MOVING)render();},MVWAIT-Date.now()+30);}
 }
 function stepMove(){
   MVT=0;if(!S)return;let lag=false;HOP={};
