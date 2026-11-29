@@ -657,6 +657,9 @@ body.ingame #home,body:not(.ingame) #game,body:not(.ingame) #lobby,body.inlobby 
 /* 주사위 굴리기는 오른쪽 칸 아래쪽에 (은행은 아래 은행 버튼으로) */
 .gact .ub.atbot{position:absolute;left:16px;right:16px;bottom:16px;width:auto;margin:0}
 .stg:has(#endov.on) #evl{display:none}
+/* 왼쪽 위 에어마블 로고 (예전처럼 방 코드 · 컴퓨터와 하기 위에) */
+.gleft .glogo.lgf{display:block;width:222px;height:152px;aspect-ratio:auto;margin:0 auto 4px;filter:drop-shadow(0 8px 18px #0008)}
+.pill.aip{background:linear-gradient(#8b5cf6,#6d3fd6);margin-left:4px}
 
 #game .c .logo.lgf{width:40cqw;margin:0}
 #game .c .kpop{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:5;width:31cqw}
@@ -1839,26 +1842,128 @@ function dbtOf(s){return s.phase!=="lobby"&&s.phase!=="end"?s.players.findIndex(
 function busyNow(){return MOVING||Date.now()<MVWAIT;}
 function loanOk(s,me){if(me<0||!(s.opt&&s.opt.loan))return false;const p=s.players[me];if(p.out)return false;const live=s.phase!=="lobby"&&s.phase!=="end";return (s.turn===me&&LOANPH.includes(s.phase))||(live&&p.money<0);}
 
-// ---------- 컴퓨터 플레이어 (파이썬 engine.py 와 같은 규칙) ----------
-const BOTN=["AI 토토","AI 루루","AI 코코","AI 모모"],BOTRES=40;
-function addBot(s){if(s.players.length>=4)return false;const used=s.players.map(q=>q.name);const nm=BOTN.find(x=>!used.includes(x))||"AI "+(s.players.length+1);
-  const sk=DSKINS.slice(1)[Math.random()*(DSKINS.length-1)|0].id;
-  s.players.push({id:"bot-"+rid(),name:nm,col:freeCol(s),dk:sk,bot:true,pos:0,money:0,jail:0,out:false,space:false,cards:[]});lg(s,"🤖 "+nm+" 입장 (컴퓨터)");return true;}
-function botDebt(s,k){const p=s.players[k],need=Math.ceil(-p.money),o=s.opt||{};
+// ---------- 컴퓨터 플레이어 ----------
+// 컴퓨터마다 성격이 있어요. 성격에 따라 현금을 얼마나 남길지, 무엇을 살지·지을지·인수할지,
+// 우대권·무인도 탈출권을 언제 쓸지, 돈이 모자랄 때 무엇부터 팔지가 달라요. (숫자는 컴퓨터마다 조금씩 랜덤)
+// 컴퓨터 이름 10개 중에서 랜덤으로 (성격도 랜덤으로 정해지고, 사람이 고를 수는 없어요)
+const BOTN=["AI 토토","AI 루루","AI 코코","AI 모모","AI 보리","AI 호두","AI 콩이","AI 나리","AI 두부","AI 쿠키"],BOTRES=40;
+const AIT={
+  builder:{n:"건물왕",d:"돈이 생기면 바로 짓는 공격형",res:.32,buyRes:.5,bldRes:.3,minROI:0,takeRes:.7,takeMin:10,lead:.3,loanUse:1,loanROI:.9,pass:.6,jail:.15,repay:1.8,wB:1.6,wU:1,wS:.6},
+  saver:{n:"알뜰이",d:"현금을 챙기며 꼭 남는 곳에만 쓰는 신중형",res:.45,buyRes:.38,bldRes:.35,minROI:.05,takeRes:.7,takeMin:8,lead:.4,loanUse:.8,loanROI:1.3,pass:.45,jail:.7,repay:1.2,wB:1.1,wU:1.1,wS:1.1},
+  landlord:{n:"땅부자",d:"땅을 넓게 모으고 인수를 즐기는 확장형",res:.4,buyRes:.3,bldRes:.5,minROI:.05,takeRes:.55,takeMin:4,lead:.5,loanUse:.85,loanROI:1.1,pass:.5,jail:.4,repay:1.5,wB:.8,wU:1.5,wS:.8},
+  shark:{n:"승부사",d:"판을 계산해서 1등을 노리는 전략형",res:.32,buyRes:.35,bldRes:.28,minROI:0,takeRes:.55,takeMin:5,lead:1,loanUse:1,loanROI:.7,pass:.7,jail:1,repay:1.8,wB:1.4,wU:1.2,wS:.8}};
+const AIK=Object.keys(AIT);
+// 칸마다 사람이 멈추는 정도 (황금열쇠·무인도 이동까지 계산한 값, 평균 1)
+const HEAT=[1.14,1.11,.6,1.16,1,1.21,1.01,.66,1.04,1.06,1.27,1.04,.67,1.03,1.06,1.07,1.04,.67,1.03,1.05,1.25,1.02,.66,1.02,1.01,1.22,1.03,1.03,1.03,1.02,1.21,1.05,1.06,1.04,.98,.62,.93,.89,.9,1.13];
+const DP=[0,0,1,2,3,4,5,6,5,4,3,2,1].map(x=>x/36);
+let AINZ=.18;   // 컴퓨터마다 성격 숫자를 ±18% 랜덤으로
+function mkAI(t){t=AIT[t]?t:AIK[Math.random()*AIK.length|0];const o={t:t};const b=AIT[t];
+  for(const k in b)if(typeof b[k]==="number")o[k]=Math.round(b[k]*(1-AINZ+Math.random()*AINZ*2)*100)/100;return o;}
+function aiOf(p){if(p.ai&&AIT[p.ai.t])return p.ai;if(p.ai&&p.ai.t==="basic")return p.ai;
+  let h=0;for(const c of String(p.id))h=(h*31+c.charCodeAt(0))>>>0;const t=AIK[h%AIK.length];return Object.assign({t:t},AIT[t]);}
+function addBot(s){if(s.players.length>=4)return false;const used=s.players.map(q=>q.name);const free=BOTN.filter(x=>!used.includes(x)),nm=free.length?free[Math.random()*free.length|0]:"AI "+(s.players.length+1);
+  const sk=DSKINS.slice(1)[Math.random()*(DSKINS.length-1)|0].id,ai=mkAI();
+  s.players.push({id:"bot-"+rid(),name:nm,col:freeCol(s),dk:sk,bot:true,ai:ai,pos:0,money:0,jail:0,out:false,space:false,cards:[]});lg(s,"🤖 "+nm+" 입장 (컴퓨터 · "+AIT[ai.t].n+")");return true;}
+// 건물 상태 b 일 때의 통행료
+function tollB(i,b){if(BLK.has(i))return SPT[i];const t=TL[i].t;if(!b[0]&&!b[1]&&!b[2])return t[4];return (b[0]?t[b[0]-1]:0)+(b[1]?t[2]:0)+(b[2]?t[3]:0);}
+const oppN=(s,k)=>s.players.filter((q,j)=>j!==k&&!q.out).length;
+const isOpp=(s,k,i)=>{const o=s.owners[i];return o!=null&&o!==k&&!s.players[o].out;};
+// 다음 주사위에서 낼 통행료: 평균과 최악
+function danger(s,k,from){let e=0,w=0;for(let d=2;d<=12;d++){const y=(from+d)%N;if(isOpp(s,k,y)){const t=toll(s,y);e+=DP[d]*t;if(t>w)w=t;}}return [e,w];}
+// 판 전체 위험 (한 바퀴 동안 남의 땅에 낼 돈의 기대값)
+function boardRisk(s,k){let r=0;for(let i=0;i<N;i++)if(isOpp(s,k,i))r+=toll(s,i)*HEAT[i]/40;return r*6;}
+const worth=(s,k)=>{const p=s.players[k];return p.money+mine(s,k).reduce((a,i)=>a+landValue(s,i),0)-lOwe(p);};
+function leader(s){let b=-1,bv=-1e9;s.players.forEach((q,j)=>{if(q.out)return;const v=worth(s,j);if(v>bv){bv=v;b=j;}});return b;}
+// 남겨 둘 현금
+function reserve(s,k,ai){const p=s.players[k],[e,w]=danger(s,k,p.pos);const r=boardRisk(s,k);
+  return (12+e*1.2+w*.35+r*.5)*ai.res;}
+// 땅 하나가 앞으로 벌어 줄 값 (건물을 다 지었을 때 통행료 기준)
+function potential(i){if(BLK.has(i))return SPT[i];const t=TL[i].t;return t[1]+t[2]+t[3];}
+function landWorth(i){return BLK.has(i)?SPT[i]*1.6:TL[i].t[4]+potential(i)*.32;}
+function loanRoom(s,k){const o=s.opt||{};if(!o.loan)return 0;return Math.max(0,Math.floor(lmax(s)-lPrin(s.players[k])));}
+// 돈 모자랄 때: 앞으로의 수입을 가장 적게 잃는 순서로 돈 마련
+function botDebt(s,k){const p=s.players[k],ai=aiOf(p);if(ai.t==="basic"||ai.xDebt)return botDebt0(s,k);
+  const need=Math.ceil(-p.money),room=loanRoom(s,k),n=Math.max(1,oppN(s,k));
+  // 대출이 갚을 만하면 (성격에 따라) 먼저
+  const income=mine(s,k).reduce((a,i)=>a+toll(s,i)*HEAT[i]/40*n*6,0);
+  if(room>=need&&(ai.loanUse>.5||income>need*.5))return ["loan",String(need),.9];
+  const opts=[];
+  mine(s,k).forEach(i=>{const b=s.bl[i];
+    if(b&&!BLK.has(i))[0,1,2].forEach(j=>{if(b[j]>0){const nb=b.slice();nb[j]--;const loss=(tollB(i,b)-tollB(i,nb))*HEAT[i];opts.push(["bld",i+":"+j+":-1",bc(i,j),loss/bc(i,j)]);}});
+    if(!b||BLK.has(i)||!(b[0]+b[1]+b[2])){const loss=potential(i)*.35*HEAT[i]+toll(s,i)*HEAT[i];opts.push(["sellland",String(i),landValue(s,i),loss/Math.max(1,landValue(s,i))]);}});
+  if(opts.length){
+    const enough=opts.filter(o=>o[2]>=need).sort((a,b)=>a[3]-b[3]),cheap=opts.slice().sort((a,b)=>a[3]-b[3]);
+    const pick=enough.length&&enough[0][3]<=cheap[0][3]*1.6?enough[0]:cheap[0];return [pick[0],pick[1],.8];}
+  if(room>=1)return ["loan",String(Math.min(room,need)),.9];
+  return ["bankrupt","",1];}
+// 우주여행으로 갈 칸 고르기
+function botWarp(s,k){const p=s.players[k],ai=aiOf(p);if(ai.t==="basic"||ai.xWarp)return botWarp0(s,k);
+  const R=reserve(s,k,ai),sal=salOf(s);let best=-1,bv=0;
+  for(let i=0;i<N;i++){if(i===p.pos||i===30)continue;const t=T[i],o=s.owners[i],pass=i<p.pos?sal:0;let v=0;
+    if(t.t==="city"&&o==null&&!(i===SEOUL&&s.inst)){const c=i===SEOUL?INST[0]:t.p;if(p.money+pass-c>=R*ai.buyRes)v=(t.p+(BLK.has(i)?SPT[i]*1.5:0))*ai.wU;}
+    else if(t.t==="city"&&o===k&&!BLK.has(i)){const b=s.bl[i]||[0,0,0];let g=0,m=p.money+pass;[2,1,0].forEach(j=>{if(b[j]<CAP[j]&&m-bc(i,j)>=R*ai.bldRes){const nb=b.slice();nb[j]++;g+=tollB(i,nb)-tollB(i,b);m-=bc(i,j);}});v=g*.3*ai.wB;}
+    else if(t.t==="fund"&&s.fund>=20)v=s.fund*.8;
+    if(v>0)v+=pass*.3*ai.wS;
+    if(v>bv){bv=v;best=i;}}
+  return best>=0?best:(p.pos===0?1:0);}
+function botTurn(s,k){const p=s.players[k],ai=aiOf(p);if(ai.t==="basic")return botTurn0(s,k);
+  if(ai.xAll)return botTurn0(s,k);
+  {const ph=s.phase;if((ph==="buy"&&ai.xBuy)||(ph==="build"&&ai.xBld)||(ph==="take"&&ai.xTake)||(ph==="pay"&&ai.xPass)||(ph==="space"&&ai.xSpace)||(ph==="roll"&&!s.players[k].space&&ai.xRoll))return botTurn0(s,k);}
+  const ph=s.phase,m=p.money,o=s.opt||{},R=reserve(s,k,ai),n=Math.max(1,oppN(s,k)),L=leader(s);
+  if(ph==="roll"){
+    if(p.space)return ["warp",String(botWarp(s,k)),1.5];
+    if(p.jail>0&&p.cards.includes(ESC)){const [e]=danger(s,k,10),r=boardRisk(s,k);
+      // 판이 위험하면 무인도에서 쉬는 게 이득 (성격에 따라)
+      if(!(ai.jail>.5&&(e+r*.3)>Math.max(25,m*.12)/ai.jail))return ["useescape","",.8];}
+    if(!p.jail&&p.cards.includes(ESC)&&m<R*.3)return ["sellescape","",.8];
+    const owe=lOwe(p);
+    if(o.loan&&owe>0&&m-owe>=R*ai.repay)return ["repay","0",.8];
+    if(o.loan&&owe>0&&m-R*ai.repay>=20){const a=Math.floor(Math.min(owe,m-R*ai.repay));if(a>=10)return ["repay",String(a),.8];}
+    return ["roll","",1];}
+  if(ph==="buy"){const i=p.pos,t=T[i];const room=loanRoom(s,k);
+    if(i===SEOUL){if(m-t.p>=R*ai.buyRes)return ["buy","",1.1];if(!s.inst&&m-INST[0]>=R*ai.buyRes*.8)return ["buyinst","",1.1];
+      const need=Math.ceil(t.p+R*ai.buyRes-m);if(ai.loanUse>.6&&need>=1&&room>=need)return ["loan",String(need),.9];return ["pass","",1];}
+    if(m-t.p>=R*ai.buyRes)return ["buy","",1.1];
+    // 좋은 땅이면 대출을 받아서라도 (성격에 따라)
+    const val=potential(i)*HEAT[i];
+    if(ai.loanUse>.6&&val>=60&&m>=t.p&&room>=Math.ceil(R*ai.buyRes-(m-t.p)))return ["loan",String(Math.max(1,Math.ceil(R*ai.buyRes-(m-t.p)))),.9];
+    if(m-t.p>=R*ai.buyRes*.45&&val>=90)return ["buy","",1.1];
+    return ["pass","",1.1];}
+  if(ph==="build"&&s.pend){const i=s.pend.i,b=s.bl[i]||[0,0,0];let bj=-1,br=-1;
+    [0,1,2].forEach(j=>{if(b[j]>=CAP[j])return;const c=bc(i,j);if(m-c<R*ai.bldRes)return;const nb=b.slice();nb[j]++;
+      const roi=(tollB(i,nb)-tollB(i,b))*HEAT[i]*n/c/ (n>1?1.4:1);if(roi>=ai.minROI&&roi>br){br=roi;bj=j;}});
+    if(bj>=0)return ["bld",i+":"+bj+":1",.8];
+    // 수익이 큰 건물이면 대출을 받아서라도 짓기 (성격에 따라)
+    if(ai.loanUse>=.75&&(s.opt||{}).loan){const room=loanRoom(s,k);let best=null;
+      [0,1,2].forEach(j=>{if(b[j]>=CAP[j])return;const c=bc(i,j),nb=b.slice();nb[j]++;const roi=(tollB(i,nb)-tollB(i,b))*HEAT[i]*n/c;
+        const need=Math.ceil(c+R*ai.bldRes-m);if(roi>=(ai.loanROI||.9)&&need>=1&&need<=room&&(!best||roi>best[1]))best=[need,roi];});
+      if(best)return ["loan",String(best[0]),.9];}
+    return ["builddone","",.7];}
+  if(ph==="pay"&&s.pend){const q=s.pend;let mx=0;for(let i=0;i<N;i++)if(isOpp(s,k,i))mx=Math.max(mx,toll(s,i));
+    const use=hasPass(p)&&(q.t>m||q.t>=Math.max(15,mx*ai.pass));return [use?"usepass":"paytoll","",1.2];}
+  if(ph==="take"&&s.pend){const q=s.pend,i=q.i,cur=toll(s,i);
+    const room=m-q.t,need=R*ai.takeRes*(q.o===L?1-ai.lead*.35:1);
+    const want=room>=need&&(cur>=ai.takeMin*.3||potential(i)>=ai.takeMin*4);
+    return [want?"take":"notake","",1.2];}
+  if(ph==="space"){const ow=s.owners[32],fee=ow==null||ow===k?0:20;return [m-fee>=R*.35?"board":"noboard","",1.3];}
+  if(ph==="keygo")return ["keyok","",2.6];
+  return null;}
+// 예전 컴퓨터 (비교 시험용 "basic")
+function botDebt0(s,k){const p=s.players[k],need=Math.ceil(-p.money),o=s.opt||{};
   if(o.loan&&lmax(s)-lPrin(p)>=need)return ["loan",String(need),.9];
   let best=null;mine(s,k).forEach(i=>{const b=s.bl[i];if(!b||BLK.has(i))return;[2,1,0].forEach(j=>{if(b[j]>0&&(!best||bc(i,j)>best[1]))best=[i+":"+j+":-1",bc(i,j)];});});
   if(best)return ["bld",best[0],.7];
   const ls=mine(s,k).slice().sort((a,b)=>landValue(s,a)-landValue(s,b));if(ls.length)return ["sellland",String(ls[0]),.8];
   if(o.loan){const room=Math.floor(lmax(s)-lPrin(p));if(room>=1)return ["loan",String(room),.9];}
   return ["bankrupt","",1];}
-function botWarp(s,k){const p=s.players[k];let best=-1,bv=0;
+function botWarp0(s,k){const p=s.players[k];let best=-1,bv=0;
   for(let i=0;i<N;i++){if(i===p.pos||i===30)continue;const t=T[i];let v=0;
     if(t.t==="city"&&s.owners[i]==null&&p.money-t.p>=BOTRES&&!(i===SEOUL&&s.inst))v=t.p;
     else if(t.t==="city"&&s.owners[i]===k&&!BLK.has(i)&&canBuild(s,k,i))v=8;
     if(v>bv){bv=v;best=i;}}
   return best>=0?best:(p.pos===0?1:0);}
-function botTurn(s,k){const p=s.players[k],ph=s.phase,m=p.money,o=s.opt||{};
-  if(ph==="roll"){if(p.space)return ["warp",String(botWarp(s,k)),1.5];if(p.jail>0&&p.cards.includes(ESC))return ["useescape","",.8];
+function botTurn0(s,k){const p=s.players[k],ph=s.phase,m=p.money,o=s.opt||{};
+  if(ph==="roll"){if(p.space)return ["warp",String(botWarp0(s,k)),1.5];if(p.jail>0&&p.cards.includes(ESC))return ["useescape","",.8];
     if(o.loan&&lOwe(p)>0&&m>lOwe(p)+BOTRES*2)return ["repay","0",.8];return ["roll","",1];}
   if(ph==="buy"){const t=T[p.pos];if(p.pos===SEOUL){if(m-t.p>=BOTRES)return ["buy","",1.1];if(!s.inst&&m-INST[0]>=BOTRES)return ["buyinst","",1.1];return ["pass","",1];}
     return [m-t.p>=BOTRES?"buy":"pass","",1.1];}
@@ -1868,9 +1973,13 @@ function botTurn(s,k){const p=s.players[k],ph=s.phase,m=p.money,o=s.opt||{};
   if(ph==="space"){const ow=s.owners[32];return [ow==null||ow===k||m>=20+BOTRES?"board":"noboard","",1.3];}
   if(ph==="keygo")return ["keyok","",2.6];
   return null;}
+// 장기자랑 상금: 1등에게는 짜게, 꼴찌에게는 후하게 (성격에 따라)
+function botPrize(s,j){const ai=aiOf(s.players[j]),k=s.turn,L=leader(s);let v=5*(2+(Math.random()*5|0));
+  if(ai.t!=="basic"){if(k===L)v=Math.max(0,v-ai.lead*15);else if(worth(s,k)<worth(s,L)*.5)v+=10;}
+  return String(Math.round(Math.max(0,Math.min(100,v))/5)*5);}
 function botNeed(s){if(s.phase==="lobby"||s.phase==="end")return null;const P=s.players,d=dbtOf(s);
   if(d>=0)return P[d].bot?[d].concat(botDebt(s,d)):null;
-  if(s.phase==="party"){const j=judge(s);return P[j].bot?[j,"prize",String(5*(2+(Math.random()*5|0))),1.5]:null;}
+  if(s.phase==="party"){const j=judge(s);return P[j].bot?[j,"prize",botPrize(s,j),1.5]:null;}
   const k=s.turn,p=P[k];if(!p||!p.bot||p.out)return null;const r=botTurn(s,k);return r?[k].concat(r):null;}
 // 방장 컴퓨터가 컴퓨터 플레이어를 움직여요 (파이썬 서버 방은 서버가 움직임)
 let BOTK="",BOTAT=0,BOTFAIL=0;
@@ -1926,7 +2035,7 @@ function renderLobby(s,me){
   h+='<div class="lcard card" style="left:40px;top:150px;width:740px;height:570px"><div class="ltit">참가자 '+P.length+'/4</div>';
   for(let k=0;k<4;k++){const top=62+k*122;
     if(k<P.length){const p=P[k],col=C[k];
-      h+='<div class="lslot son'+(k===me?' isme':'')+'" style="top:'+top+'px;--pc:'+col+'">'+tokI(col,58)+'<div><div class="nm">'+esc(p.name)+(p.id===s.host?'<span class="pill gold">방장</span>':'')+(k===me?'<span class="pill blue">나</span>':'')+(p.bot?'<span class="pill gray">컴퓨터</span>':'')+'</div>'
+      h+='<div class="lslot son'+(k===me?' isme':'')+'" style="top:'+top+'px;--pc:'+col+'">'+tokI(col,58)+'<div><div class="nm">'+esc(p.name)+(p.id===s.host?'<span class="pill gold">방장</span>':'')+(k===me?'<span class="pill blue">나</span>':'')+(p.bot?'<span class="pill gray">컴퓨터</span><span class="pill aip" title="'+esc(AIT[aiOf(p).t]?AIT[aiOf(p).t].d:"")+'">'+(AIT[aiOf(p).t]?AIT[aiOf(p).t].n:"")+'</span>':'')+'</div>'
         +'<div class="sb">'+CN[k]+' 비행기 '+dti(p.dk,"xs")+(DSKM[dskOk(p.dk)]||{}).n+'</div></div><div class="acts">'
         +(host&&p.id!==uid&&!p.bot&&!s.solo&&NET.mode!=="peer"?'<button class="ub ghost" data-x="host" data-v="'+k+'">방장 넘기기</button>':'')
         +(host&&p.id!==uid?'<button class="ub red" data-x="kick" data-v="'+k+'">내보내기</button>':'')+'</div></div>';}
@@ -2002,19 +2111,20 @@ function renderBoard(s,me){
   if(s.rn!=null&&s.rn!==DRN){const first=DRN===-1;DRN=s.rn;if(D3.ok&&!first){D3.roll(s.dice,dsk);rolled=true;}}
   if(D3.ok&&!rolled)D3.show(s.dice,dsk);
 }
+const GLOGO=156;   // 왼쪽 위 에어마블 로고 높이 (그만큼 기록 칸이 줄어요)
 function renderLeft(s,me){
   const live=s.phase!=="lobby"&&s.phase!=="end";
-  let h='<div class="ghd">'+(s.solo?'<b style="font-size:24px">컴퓨터와 하기</b>':'<span class="k">방 코드</span><span class="gcode">'+esc(s.code)+'</span><button class="ub dark" data-h="copy">복사</button>')+'</div>';
+  let h='<div class="glogo lgf" role="img" aria-label="에어마블 GAME"></div><div class="ghd">'+(s.solo?'<b style="font-size:24px">컴퓨터와 하기</b>':'<span class="k">방 코드</span><span class="gcode">'+esc(s.code)+'</span><button class="ub dark" data-h="copy">복사</button>')+'</div>';
   s.players.forEach((p,k)=>{const turn=k===s.turn&&s.phase!=="end",ls=mine(s,k);
     const nb=ls.reduce((a,i)=>{const b=s.bl[i];return a+(b&&!BLK.has(i)?b[0]+b[1]+b[2]:0);},0);
     const asset=fm(p.money+ls.reduce((a,i)=>a+landValue(s,i),0)-lOwe(p));
     const tags=[];if(p.jail>0&&!p.out)tags.push(['무인도 '+p.jail,'#16a3a3']);if(p.space&&!p.out)tags.push(['우주여행','#7c4dff']);(p.cards||[]).forEach(c=>tags.push([c===ESC?'탈출권':'우대권','#c58a00']));
-    h+='<div class="pc35'+(turn?' isturn':'')+(k===me?' isme':'')+(p.out?' isout':'')+'" data-h="pinfo" data-k="'+k+'" title="눌러서 자산 · 대출 · 땅 보기" style="--pc:'+C[k]+'">'+tokI(C[k],44,p.out?"isout":"")+'<div class="n"><b>'+esc(p.name)+'</b>'+(p.id===s.host?'<span class="pill gold" style="height:19px;font-size:12px">방장</span>':'')+(k===me?'<span class="pill blue" style="height:19px;font-size:12px">나</span>':'')+(p.bot?'<span class="pill gray" style="height:19px;font-size:12px">AI</span>':'')+'</div>'
+    h+='<div class="pc35'+(turn?' isturn':'')+(k===me?' isme':'')+(p.out?' isout':'')+'" data-h="pinfo" data-k="'+k+'" title="눌러서 자산 · 대출 · 땅 보기" style="--pc:'+C[k]+'">'+tokI(C[k],44,p.out?"isout":"")+'<div class="n"><b>'+esc(p.name)+'</b>'+(p.id===s.host?'<span class="pill gold" style="height:19px;font-size:12px">방장</span>':'')+(k===me?'<span class="pill blue" style="height:19px;font-size:12px">나</span>':'')+(p.bot?'<span class="pill aip" style="height:19px;font-size:12px" title="컴퓨터 · '+esc(AIT[aiOf(p).t]?AIT[aiOf(p).t].d:"")+'">'+(AIT[aiOf(p).t]?AIT[aiOf(p).t].n:"AI")+'</span>':'')+'</div>'
       +'<div class="st">'+(p.out?'<span class="pill pout">파산</span>':turn?'<span class="pill pturn">차례</span>':'')+'</div>'
       +'<div class="m'+(p.money<0?' mneg':'')+'">'+(p.out?'0만원':money(p.money))+'</div><div class="as">총 자산 '+(p.out?'0':asset)+'만원</div>'
       +'<div class="br2"><div class="inf">땅 '+ls.length+' · 건물 '+nb+(lOwe(p)>0?' · 대출 '+money(lOwe(p)):'')+'</div>'
       +'<div class="tg">'+tags.map(t=>'<span class="pill" style="background:'+t[1]+'">'+t[0]+'</span>').join("")+'</div></div></div>';});
-  const top=44+s.players.length*124+6;
+  const top=GLOGO+44+s.players.length*124+6;
   h+='<div class="glog" style="top:'+top+'px"><div class="h">기록</div><div class="ls">'+s.log.slice(-Math.max(3,Math.floor((880-top-48)/20))).map(x=>'<div>'+esc(x)+'</div>').join("")+'</div></div>';
   $("gl").innerHTML=h;
 }
@@ -2155,7 +2265,8 @@ function renderModal(s){
     const k=PI,p=P[k],ls=mine(s,k),lv=fm(ls.reduce((a,i)=>a+landValue(s,i),0)),owe=lOwe(p),L=LN(p);
     const nb=ls.reduce((a,i)=>{const b=s.bl[i];return a+(b&&!BLK.has(i)?b[0]+b[1]+b[2]:0);},0);
     const st=[];if(live&&!p.out){st.push("📍 지금 위치: <b>"+T[p.pos].n+"</b>");if(p.jail)st.push("⛓️ 무인도 "+p.jail+"번 남음");if(p.space)st.push("🚀 우주여행 대기 중");if(s.inst&&s.inst.p===k)st.push("🏯 서울 나눠 내는 중 "+s.inst.n+"/3");}
-    h=mbox(940,740,esc(p.name)+" 님의 자산",(k===me?"내 정보예요":"상대방 정보")+" · 위의 이름을 누르면 다른 사람을 볼 수 있어요")
+    const aiT=p.bot&&AIT[aiOf(p).t]?AIT[aiOf(p).t]:null;
+    h=mbox(940,740,esc(p.name)+" 님의 자산",(k===me?"내 정보예요":aiT?"컴퓨터 · 성격 <b style=\"color:var(--gold)\">"+aiT.n+"</b> ("+aiT.d+")":"상대방 정보")+" · 위의 이름을 누르면 다른 사람을 볼 수 있어요")
       +'<div class="pit">'+P.map((q,j)=>'<button class="pitb'+(j===k?' on':'')+'" data-h="pinfo" data-k="'+j+'" style="--pc:'+C[j]+'">'+tokI(C[j],26,q.out?"isout":"")+'<span>'+esc(q.name)+'</span></button>').join("")+'</div>'
       +'<div class="pis"><div class="r"><span>가진 돈</span><b'+(p.money<0?' class="mneg"':'')+'>'+(p.out?'0만원':money(p.money))+'</b></div>'
       +'<div class="r"><span>땅 · 건물 값</span><b>'+money(lv)+'</b></div>'
@@ -2182,6 +2293,7 @@ function renderModal(s){
       h+='</div></div>';}}
   else{m.className="";m.innerHTML="";if(MODAL!=="")MODAL="";return;}
   m.className="on";m.innerHTML='<div class="mwrap">'+h+'</div>';
+  setTimeout(dThumbFill,0);   // 창 안의 주사위 그림 그리기 (처음 화면에서도)
 }
 function openM(x){MODAL=x;renderModal(S);if(S&&S.phase==="end")render();}
 function closeM(){if(MODAL==="deed"&&DBACK&&S){DBACK=false;openM("pinfo");return;}DBACK=false;MODAL="";CONF=null;S?render():renderModal(null);}
