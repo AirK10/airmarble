@@ -631,6 +631,37 @@ body.ingame #home,body:not(.ingame) #game,body:not(.ingame) #lobby,body.inlobby 
 .bgrid.cust{gap:8px}.bgrid.cust .ub{flex:none;width:110px}
 #game .c.wk>.cbox{visibility:hidden}
 .gact .bankb{width:auto}
+/* v0.36: 상대방 자산 · 대출 · 땅 보기 */
+.pc35{cursor:pointer;transition:filter .12s}.pc35:hover{filter:brightness(1.12)}
+.pit{position:absolute;left:24px;right:24px;top:92px;display:flex;gap:8px}
+.pitb{flex:1;height:46px;border-radius:12px;border:1px solid var(--ln);background:var(--pan2);color:var(--tx);font:800 17px var(--ui);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;min-width:0}
+.pitb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pitb .tki{width:26px;height:26px;flex:none}
+.pitb.on{background:color-mix(in srgb,var(--pc) 30%,var(--pan2));border:2px solid var(--pc)}
+.pitb:hover{filter:brightness(1.12)}
+.pis{position:absolute;left:24px;top:156px;width:380px;bottom:24px;overflow:auto}
+.pis .r{display:flex;justify-content:space-between;align-items:center;height:40px;font-size:18px;color:var(--sub);border-bottom:1px solid #ffffff14}
+.pis .r b{font-size:21px;color:var(--tx)}.pis .r b.mneg{color:var(--red)}
+.pis .r.tot{height:48px;border-bottom:0}.pis .r.tot b{font-size:26px;color:var(--gold)}
+.pis .ps{margin:6px 0 4px;padding:10px 14px;border-radius:12px;background:#ffffff0f;font-size:16px;line-height:1.7;color:var(--tx)}
+.pis .sh,.pil .sh{font-size:17px;font-weight:900;margin:14px 0 8px}
+.pil .sh small{font-size:13px;font-weight:500;color:var(--dim);margin-left:6px}
+.pis .ln{display:flex;flex-direction:column;padding:8px 12px;border-radius:10px;background:var(--pan2);margin-bottom:6px;font-size:16px}
+.pis .ln small{font-size:13px;color:var(--sub);margin-top:2px}
+.pis .ln.none,.pil .none{background:none;color:var(--dim);padding:2px 2px}
+.pil{position:absolute;left:428px;right:24px;top:142px;bottom:24px;display:flex;flex-direction:column}
+.plg{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;padding-right:4px}
+.plc{position:relative;height:74px;border-radius:12px;background:var(--pan2);padding:8px 10px 0 20px;cursor:pointer;overflow:hidden}
+.plc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--g)}
+.plc:hover{filter:brightness(1.15)}
+.plc b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plc small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.plc em{position:absolute;right:10px;top:10px;font-style:normal;font-size:13px;font-weight:800;color:var(--gold)}
+.pc35 .br2{position:absolute;left:66px;right:10px;bottom:10px;display:flex;align-items:center;gap:6px}
+.pc35 .br2 .inf{flex:1;min-width:0;max-width:none;margin:0}
+.pc35 .br2 .tg{position:static;flex:none}
+/* 주사위 굴리기는 오른쪽 칸 아래쪽에 (은행은 아래 은행 버튼으로) */
+.gact .ub.atbot{position:absolute;left:16px;right:16px;bottom:16px;width:auto;margin:0}
 
 #game .c .logo.lgf{width:40cqw;margin:0}
 #game .c .kpop{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:5;width:31cqw}
@@ -1829,7 +1860,7 @@ const PLW='<svg viewBox="0 0 40 40"><path d="M20 1.5c2.2 0 3.3 2.4 3.3 5.2v8.2l1
 const tokI=(col,sz,cls)=>'<span class="tki'+(cls?' '+cls:'')+'" style="--pc:'+col+';width:'+sz+'px;height:'+sz+'px">'+PLW+'</span>';
 const rich=m=>esc(m).replace(/&lt;(\/?)b&gt;/g,"<$1b>");
 const START_OPTS=[0,200,300,400,500,586,700,800,1000],BNAME=["별장","빌딩","호텔"],CAP=[2,1,1],LOANPH=["roll","buy","pay","take","space","build"];
-let MI=-1,CONF=null,ENDHIDE=false,PRIM=null,EVSEEN=-1,EVLIVE=0,ENDSEEN="";
+let MI=-1,PI=0,DBACK=false,CONF=null,ENDHIDE=false,PRIM=null,EVSEEN=-1,EVLIVE=0,ENDSEEN="";
 const ix=(o,i)=>o[i]!=null?o[i]:o[String(i)];
 function dbtOf(s){return s.phase!=="lobby"&&s.phase!=="end"?s.players.findIndex(q=>!q.out&&q.money<0):-1;}
 function busyNow(){return MOVING||Date.now()<MVWAIT;}
@@ -2006,11 +2037,11 @@ function renderLeft(s,me){
     const nb=ls.reduce((a,i)=>{const b=s.bl[i];return a+(b&&!BLK.has(i)?b[0]+b[1]+b[2]:0);},0);
     const asset=fm(p.money+ls.reduce((a,i)=>a+landValue(s,i),0)-lOwe(p));
     const tags=[];if(p.jail>0&&!p.out)tags.push(['무인도 '+p.jail,'#16a3a3']);if(p.space&&!p.out)tags.push(['우주여행','#7c4dff']);(p.cards||[]).forEach(c=>tags.push([c===ESC?'탈출권':'우대권','#c58a00']));
-    h+='<div class="pc35'+(turn?' isturn':'')+(k===me?' isme':'')+(p.out?' isout':'')+'" style="--pc:'+C[k]+'">'+tokI(C[k],44,p.out?"isout":"")+'<div class="n"><b>'+esc(p.name)+'</b>'+(p.id===s.host?'<span class="pill gold" style="height:19px;font-size:12px">방장</span>':'')+(k===me?'<span class="pill blue" style="height:19px;font-size:12px">나</span>':'')+(p.bot?'<span class="pill gray" style="height:19px;font-size:12px">AI</span>':'')+'</div>'
+    h+='<div class="pc35'+(turn?' isturn':'')+(k===me?' isme':'')+(p.out?' isout':'')+'" data-h="pinfo" data-k="'+k+'" title="눌러서 자산 · 대출 · 땅 보기" style="--pc:'+C[k]+'">'+tokI(C[k],44,p.out?"isout":"")+'<div class="n"><b>'+esc(p.name)+'</b>'+(p.id===s.host?'<span class="pill gold" style="height:19px;font-size:12px">방장</span>':'')+(k===me?'<span class="pill blue" style="height:19px;font-size:12px">나</span>':'')+(p.bot?'<span class="pill gray" style="height:19px;font-size:12px">AI</span>':'')+'</div>'
       +'<div class="st">'+(p.out?'<span class="pill pout">파산</span>':turn?'<span class="pill pturn">차례</span>':'')+'</div>'
       +'<div class="m'+(p.money<0?' mneg':'')+'">'+(p.out?'0만원':money(p.money))+'</div><div class="as">총 자산 '+(p.out?'0':asset)+'만원</div>'
-      +'<div class="inf">땅 '+ls.length+' · 건물 '+nb+(lOwe(p)>0?' · 대출 '+money(lOwe(p)):'')+'</div>'
-      +'<div class="tg">'+tags.map(t=>'<span class="pill" style="background:'+t[1]+'">'+t[0]+'</span>').join("")+'</div></div>';});
+      +'<div class="br2"><div class="inf">땅 '+ls.length+' · 건물 '+nb+(lOwe(p)>0?' · 대출 '+money(lOwe(p)):'')+'</div>'
+      +'<div class="tg">'+tags.map(t=>'<span class="pill" style="background:'+t[1]+'">'+t[0]+'</span>').join("")+'</div></div></div>';});
   const top=44+s.players.length*124+6;
   h+='<div class="glog" style="top:'+top+'px"><div class="h">기록</div><div class="ls">'+s.log.slice(-Math.max(3,Math.floor((880-top-48)/20))).map(x=>'<div>'+esc(x)+'</div>').join("")+'</div></div>';
   $("gl").innerHTML=h;
@@ -2040,7 +2071,7 @@ function actHTML(s,me){
   if(ph==="roll"){
     if(p.space)return tt("우주여행!","#b39cff","보드에서 <b>날아갈 칸</b>을 눌러요. 출발점을 지나면 월급도 받아요.");
     let sub="";if(p.jail)sub="무인도에 있어요. <b>더블</b>이 나오면 탈출! (남은 "+p.jail+"턴)";else if(s.inst&&s.inst.p===me)sub="이번에 서울 "+(s.inst.n+1)+"회차 <b>"+money(INST[s.inst.n])+"</b>을 내요";
-    h=tt("내 차례예요","var(--gold)",sub)+B("roll","","주사위 굴리기","gold x84",true,"Space 키",true);
+    h=tt("내 차례예요","var(--gold)",sub)+B("roll","","주사위 굴리기","gold x84 atbot",true,"Space 키",true);
     if(p.jail&&p.cards.includes(ESC))h+=B("useescape","","무인도 탈출권 쓰기","blue");
     if(p.cards.includes(ESC))h+=B("sellescape","","탈출권 은행에 팔기 (+20만원)","ghost s48");
   }else if(ph==="buy"){const can=p.money>=t.p;
@@ -2059,7 +2090,6 @@ function actHTML(s,me){
     h=tt("우주여행 칸","#b39cff","컬럼비아호를 타면 <b>다음 차례</b>에 원하는 칸으로 날아가요."+(fee?" 탑승료 <b>20만원</b>을 "+esc(P[o].name)+" 님에게 내요.":""))+B("board","","탑승하기","purple",true,"",true)+B("noboard","","타지 않기","ghost s48");
   }else if(ph==="keygo"){const c=(s.pend||{}).c;h=tt("황금열쇠","var(--gold)","<b>"+(KD[c]||[""])[0]+"</b> · "+(KX[c]?KX[c][0]:""))+B("keyok","","확인하고 이동하기","gold",true,"",true);}
   else h=tt("잠시만요…","var(--sub)");
-  if(loanOk(s,me)&&LOANPH.includes(ph))h+='<button class="ub dark bankb" data-h="bank">은행 대출 · 상환</button>';
   return h;
 }
 function renderRight(s,me){
@@ -2148,6 +2178,24 @@ function renderModal(s){
       return '<div class="asr" style="--g:'+g+'"><div class="nm" data-h="deed" data-i="'+i+'"><b>'+T[i].n+'</b><small>'+(BLK.has(i)?'특수 칸':'별장 '+b[0]+' · 빌딩 '+b[1]+' · 호텔 '+b[2])+'</small></div><span class="sp">'
         +(BLK.has(i)?'':[2,1,0].map(k=>b[k]>0?'<button class="ub ghost" data-x="bld" data-v="'+i+':'+k+':-1"'+(live?'':' disabled')+'>'+BNAME[k]+' +'+bc(i,k)+'</button>':'').join(""))
         +'<button class="ub red" data-x="sellland" data-v="'+i+'"'+(live?'':' disabled')+'>땅 팔기 +'+fm(landValue(s,i))+'</button></span></div>';}).join(""):'<div style="text-align:center;color:var(--dim);font-size:20px;margin-top:200px">가진 땅이 없어요</div>')+'</div></div>';}
+  else if(MODAL==="pinfo"&&s){const P=s.players;if(!(PI>=0&&PI<P.length))PI=Math.max(0,me);
+    const k=PI,p=P[k],ls=mine(s,k),lv=fm(ls.reduce((a,i)=>a+landValue(s,i),0)),owe=lOwe(p),L=LN(p);
+    const nb=ls.reduce((a,i)=>{const b=s.bl[i];return a+(b&&!BLK.has(i)?b[0]+b[1]+b[2]:0);},0);
+    const st=[];if(live&&!p.out){st.push("📍 지금 위치: <b>"+T[p.pos].n+"</b>");if(p.jail)st.push("⛓️ 무인도 "+p.jail+"번 남음");if(p.space)st.push("🚀 우주여행 대기 중");if(s.inst&&s.inst.p===k)st.push("🏯 서울 나눠 내는 중 "+s.inst.n+"/3");}
+    h=mbox(940,740,esc(p.name)+" 님의 자산",(k===me?"내 정보예요":"상대방 정보")+" · 위의 이름을 누르면 다른 사람을 볼 수 있어요")
+      +'<div class="pit">'+P.map((q,j)=>'<button class="pitb'+(j===k?' on':'')+'" data-h="pinfo" data-k="'+j+'" style="--pc:'+C[j]+'">'+tokI(C[j],26,q.out?"isout":"")+'<span>'+esc(q.name)+'</span></button>').join("")+'</div>'
+      +'<div class="pis"><div class="r"><span>가진 돈</span><b'+(p.money<0?' class="mneg"':'')+'>'+(p.out?'0만원':money(p.money))+'</b></div>'
+      +'<div class="r"><span>땅 · 건물 값</span><b>'+money(lv)+'</b></div>'
+      +'<div class="r"><span>갚을 대출</span><b'+(owe>0?' class="mneg"':'')+'>'+(owe>0?'- '+money(owe):'없음')+'</b></div>'
+      +'<div class="r tot"><span>총 자산</span><b>'+(p.out?'파산':money(fm(p.money+lv-owe)))+'</b></div>'
+      +(st.length?'<div class="ps">'+st.join("<br>")+'</div>':'')
+      +'<div class="sh">🏦 대출 '+L.length+'건'+(L.length?' · 갚을 돈 '+money(owe):'')+'</div>'
+      +(L.length?L.map((x,j)=>'<div class="ln"><b>#'+(j+1)+' '+money(x.amt)+'</b><small>원금 '+money(x.prin)+' · '+Math.max(0,x.due-(p.laps||0))+'바퀴 뒤 만기</small></div>').join(""):'<div class="ln none">대출이 없어요</div>')
+      +'<div class="sh">🔑 보관 중인 황금열쇠</div><div class="ln'+((p.cards||[]).length?'':' none')+'">'+((p.cards||[]).length?(p.cards||[]).map(c=>KD[c][0]).join(", "):'없어요')+'</div></div>'
+      +'<div class="pil"><div class="sh">🏠 땅 '+ls.length+'곳 · 건물 '+nb+'채 <small>누르면 증서가 열려요</small></div><div class="plg">'
+      +(ls.length?ls.map(i=>{const b=s.bl[i]||[0,0,0],g=T[i].g==="#111"?"#555":T[i].g;
+        return '<div class="plc" data-h="deed" data-i="'+i+'" style="--g:'+g+'"><b>'+T[i].n+'</b><small>'+(BLK.has(i)?'특수 칸':(b[0]+b[1]+b[2]?[b[0]?'별장 '+b[0]:'',b[1]?'빌딩 '+b[1]:'',b[2]?'호텔 '+b[2]:''].filter(Boolean).join(' · '):'건물 없음'))+'</small><em>통행료 '+money(toll(s,i))+'</em></div>';}).join(""):'<div class="none" style="grid-column:1/-1;text-align:center;margin-top:120px">가진 땅이 없어요</div>')
+      +'</div></div></div>';}
   else if(MODAL==="deed"&&s){const i=MI,t=T[i];
     if(t.t!=="city"){const desc={start:"출발점을 지나거나 도착하면 <b>월급 "+money(salOf(s))+"</b>을 받아요.",key:"황금열쇠 카드를 한 장 뽑아요. 좋은 일도, 나쁜 일도 생겨요!",island:"도착하면 <b>3턴</b> 쉬어요. 주사위 <b>더블</b>이 나오거나 무인도 탈출권을 쓰면 바로 나가요.",fund:"사회복지기금에 모인 돈을 <b>모두</b> 받아요.<br>지금 모인 기금 <b>"+money(s.fund||0)+"</b>",tax:"사회복지기금 <b>15만원</b>을 내요. 낸 돈은 접수처에 모여요.",space:"컬럼비아호를 타면 <b>다음 차례</b>에 원하는 칸으로 날아가요. 컬럼비아호 주인에게 탑승료 20만원을 내요."}[t.t]||"";
       h=mbox(760,420,i===20?"복지기금 접수처":t.n,"특별한 칸")+'<div class="ndesc">'+desc+'</div></div>';}
@@ -2163,7 +2211,7 @@ function renderModal(s){
   m.className="on";m.innerHTML='<div class="mwrap">'+h+'</div>';
 }
 function openM(x){MODAL=x;renderModal(S);if(S&&S.phase==="end")render();}
-function closeM(){MODAL="";CONF=null;S?render():renderModal(null);}
+function closeM(){if(MODAL==="deed"&&DBACK&&S){DBACK=false;openM("pinfo");return;}DBACK=false;MODAL="";CONF=null;S?render():renderModal(null);}
 
 // ---------- 누르기 ----------
 document.addEventListener("click",e=>{
@@ -2176,13 +2224,14 @@ document.addEventListener("click",e=>{
   const cy=el.closest("[data-cyc]");if(cy){stop();cycOpt(cy.dataset.cyc,+cy.dataset.d);return;}
   const hb=el.closest("[data-h]");
   if(hb){const h=hb.dataset.h;
-    const mine2={loanx:1,repayx:1,settings:1,bank:1,host:1,assets:1,deed:1,endhide:1,endshow:1,cf:1,cfyes:1,leaveask:1,solo:1,mclose:1,copy:1,dskin:1,keys:1};
+    const mine2={pinfo:1,loanx:1,repayx:1,settings:1,bank:1,host:1,assets:1,deed:1,endhide:1,endshow:1,cf:1,cfyes:1,leaveask:1,solo:1,mclose:1,copy:1,dskin:1,keys:1};
     if(!mine2[h])return;
     stop();
     if(h==="loanx"||h==="repayx"){const e=$(h==="loanx"?"lnn":"rpn"),x=+((e||{}).value)||0,v=h==="loanx"?Math.round(x):Math.round(x*10)/10;if(v>=(h==="loanx"?1:0.1))act(h==="loanx"?"loan":"repay",v);else toast("금액을 적어 주세요");return;}
     if(h==="solo")solo();
     else if(h==="settings"||h==="bank"||h==="host"||h==="assets"||h==="dskin"||h==="keys")openM(h);
-    else if(h==="deed"){MI=+hb.dataset.i;openM("deed");}
+    else if(h==="deed"){const back=MODAL==="pinfo";MI=+hb.dataset.i;openM("deed");DBACK=back;}
+    else if(h==="pinfo"){PI=+hb.dataset.k;openM("pinfo");}
     else if(h==="endhide"){ENDHIDE=true;render();}
     else if(h==="endshow"){ENDHIDE=false;render();}
     else if(h==="cf"){CONF={t:hb.dataset.t,s:hb.dataset.s,y:hb.dataset.y,st:"red",a:hb.dataset.cx,v:hb.dataset.cv};openM("cf");}
