@@ -660,6 +660,57 @@ body.ingame #home,body:not(.ingame) #game,body:not(.ingame) #lobby,body.inlobby 
 /* 왼쪽 위 에어마블 로고 (예전처럼 방 코드 · 컴퓨터와 하기 위에) */
 .gleft .glogo.lgf{display:block;width:222px;height:152px;aspect-ratio:auto;margin:0 auto 4px;filter:drop-shadow(0 8px 18px #0008)}
 .pill.aip{background:linear-gradient(#8b5cf6,#6d3fd6);margin-left:4px}
+/* v0.38: 판 가운데에서 주사위 굴리기 · 땅 사기 (v0.32 처럼) */
+.cbox{height:auto;min-height:240px;padding:10px 0 14px}
+.cbox .crow{display:flex;gap:8px;margin-top:6px}
+.cbox .ub.cbig{height:66px;min-width:250px;font-size:26px;font-weight:900;padding:0 22px}
+.cbox .ub.cmid{height:50px;min-width:120px;font-size:17px}
+.cbox .cnote{font-size:15px;font-weight:700;color:#e9fff2;background:#05281280;border-radius:14px;padding:4px 14px;margin-top:2px}
+#game .c.wd{flex-direction:row;align-items:center;justify-content:center;gap:22px}
+#game .c.wd .cdeed{width:250px;flex:none}
+#game .c.wd .cdeed .deed{width:100%}
+.cbox.cbuy{width:290px;min-height:0;padding:14px 16px 16px;gap:8px}
+.cbuy .cq{font-size:21px;font-weight:700;color:#fff;text-align:center;line-height:1.35;font-family:var(--ui)}
+.cbuy .cq b{color:var(--gold);font-weight:900}
+.cbuy .cpr{font-size:34px;font-weight:900;color:#fff;font-family:var(--ui);line-height:1}
+.cbuy .cmy{font-size:14px;color:#d6f5e2;font-family:var(--ui)}
+.cbuy .ub{width:100%;min-width:0}
+.cbuy .ub.cbig{height:60px;font-size:24px}
+.cbuy .ub.cmid{height:46px}
+.cbuy .dots{margin-top:6px}
+/* 땅·건물 팔기: 왼쪽 목록, 가운데 땅 증서, 오른쪽 팔기 버튼 */
+.sl38{position:absolute;left:24px;top:100px;width:300px;bottom:24px;overflow:auto;padding-right:6px}
+.slr{position:relative;height:68px;border-radius:12px;background:var(--pan2);margin-bottom:8px;padding:8px 12px 0 22px;cursor:pointer;overflow:hidden;border:2px solid transparent}
+.slr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--g)}
+.slr:hover{filter:brightness(1.12)}
+.slr.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--pan2))}
+.slr b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:70px}
+.slr small{display:block;font-size:13px;color:var(--sub);margin-top:3px}
+.slr em{position:absolute;right:12px;top:10px;font-style:normal;font-size:14px;font-weight:800;color:var(--gold)}
+.sd38{position:absolute;left:346px;top:100px;width:380px}
+.sd38 .deed{width:100%}
+.ss38{position:absolute;left:750px;right:24px;top:100px;bottom:24px}
+.ss38 .nm{font-size:28px;font-weight:900;margin-bottom:6px}
+.ss38 .sub{font-size:16px;color:var(--sub);margin-bottom:18px}
+.ss38 .sub b{color:var(--gold)}
+.ss38 .brow{height:64px}
+.ss38>.ub{width:100%;height:56px;font-size:19px;margin-top:10px}
+/* v0.38: 탈출권 버튼은 주사위 굴리기 아래로 */
+.cbox .crow{flex-direction:column;align-items:stretch;gap:8px}
+.cbox .ub.cesc{height:42px;font-size:16px;min-width:250px}
+/* v0.38: 살짝 네온 (v0.32 느낌, 은은하게) */
+#game .b{box-shadow:0 0 0 2px #36579f,0 0 18px #00e5ff30,0 0 46px #ff2bd61f,0 18px 50px #000a}
+.pc35.isturn{animation:ngl 1.6s ease-in-out infinite alternate}
+@keyframes ngl{from{box-shadow:0 0 0 1px #ffc93c55,0 0 8px color-mix(in srgb,var(--pc) 40%,transparent)}to{box-shadow:0 0 0 1px #ffc93c77,0 0 24px color-mix(in srgb,var(--pc) 70%,transparent)}}
+.cturn{box-shadow:0 0 12px #00e5ff40,inset 0 0 0 1px #9ff6ff55}
+.cbox{box-shadow:inset 0 0 0 1px #9ff6ff26,0 0 22px #00e5ff1a}
+.cbox .ub.cbig.gold:not(:disabled){animation:ngold 1.4s ease-in-out infinite alternate}
+@keyframes ngold{from{box-shadow:0 4px 12px #0006,0 0 6px #ffd54a55}to{box-shadow:0 4px 12px #0006,0 0 20px #ffd54aaa}}
+.gright .att,.cbuy .cq b{text-shadow:0 0 10px color-mix(in srgb,currentColor 55%,transparent)}
+.glog>.h,.glands .h span{text-shadow:0 0 8px #00e5ff55}
+.card,.glass{box-shadow:0 10px 30px #0008,inset 0 1px 0 #ffffff1a,0 0 0 1px #00e5ff14,0 0 18px #00e5ff0d}
+@media (prefers-reduced-motion:reduce){.pc35.isturn,.cbox .ub.cbig.gold{animation:none}}
+#game .c.wd{align-items:flex-start;padding-top:44px}
 
 #game .c .logo.lgf{width:40cqw;margin:0}
 #game .c .kpop{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:5;width:31cqw}
@@ -684,7 +735,7 @@ body.ingame #home,body:not(.ingame) #game,body:not(.ingame) #lobby,body.inlobby 
 <button class="ub dark" data-h="settings" style="left:650px;top:188px;width:120px;height:56px;font-size:17px">설정</button>
 <div id="hm" style="top:262px"></div><div class="hmode" id="mode" style="top:296px"></div>
 </div>
-<div class="hver" id="hver">v0.37 · © airk10</div>
+<div class="hver" id="hver">v0.38 · © airk10</div>
 </div></div>
 <div id="lobby"><div class="stg"></div></div>
 <div id="game"><div class="stg"><div class="gleft" id="gl"></div><div class="b" id="b"></div><div class="gright" id="gr"></div><div id="evl"></div><div id="endov"></div></div></div>
@@ -1300,7 +1351,7 @@ function dThumbFill(){clearTimeout(dthT);const el=[...document.querySelectorAll(
 function dSkinOf(s){if(!s||!s.players)return "classic";let k=s.dr?s.players.findIndex(p=>p.id===s.dr):-1;if(k<0)k=s.turn||0;const p=s.players[k];return dskOk(p&&p.dk);}
 const diceSlot=(d,sk)=>(D3.init()&&D3.ok)?'<div class="dice dice3wrap" id="dc"></div>':'<div class="dice" id="dc">'+dieHTML(d[0],sk)+dieHTML(d[1],sk)+'</div>';
 let EVDIS=0,EVANI=0,EVT=0,POWN={},PREADY=false,PBL={},MODAL="",BOOKP=0,BOOKD="",SELP="";
-const APPVER="0.37";
+const APPVER="0.38";
 const LMAXD=500,lmax=s=>(s&&s.opt&&s.opt.max)||LMAXD;let loanDraft="",DRN=-1,dTimer=0;let NAME="",CODE="",PV=null,KDIS=0,KANI=0,wasIn=false,joinTried=false,ARM="",armT=0,toastT=0;
 FILT="me";
 function toast(m){const t=$("toast");if(!t)return;t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600);}
@@ -1836,7 +1887,7 @@ const PLW='<svg viewBox="0 0 40 40"><path d="M20 1.5c2.2 0 3.3 2.4 3.3 5.2v8.2l1
 const tokI=(col,sz,cls)=>'<span class="tki'+(cls?' '+cls:'')+'" style="--pc:'+col+';width:'+sz+'px;height:'+sz+'px">'+PLW+'</span>';
 const rich=m=>esc(m).replace(/&lt;(\/?)b&gt;/g,"<$1b>");
 const START_OPTS=[0,200,300,400,500,586,700,800,1000],BNAME=["별장","빌딩","호텔"],CAP=[2,1,1],LOANPH=["roll","buy","pay","take","space","build"];
-let MI=-1,PI=0,DBACK=false,CONF=null,ENDHIDE=false,PRIM=null,EVSEEN=-1,EVLIVE=0,ENDSEEN="";
+let MI=-1,PI=0,ASEL=-1,DBACK=false,CONF=null,ENDHIDE=false,PRIM=null,EVSEEN=-1,EVLIVE=0,ENDSEEN="";
 const ix=(o,i)=>o[i]!=null?o[i]:o[String(i)];
 function dbtOf(s){return s.phase!=="lobby"&&s.phase!=="end"?s.players.findIndex(q=>!q.out&&q.money<0):-1;}
 function busyNow(){return MOVING||Date.now()<MVWAIT;}
@@ -2092,19 +2143,38 @@ function renderBoard(s,me){
     h+='<div class="t '+t.t+(t.g?' '+(i<10?'bt':i<20?'br':i<30?'bb':'bl')+(t.g==="#111"?' blk':''):'')+(wp&&i!==cur.pos&&i!==30?' wp':'')+(i%10===0?' cn':'')+(hz&&t.t==="key"?' hz':'')+(o!=null?' own'+(POWN[i]!==undefined&&POWN[i]!==o?' claim':''):'')+'" data-t="'+i+'" style="grid-area:'+(r+1)+'/'+(cc+1)+(t.g?';--g:'+t.g:'')+(o!=null?';--oc:'+C[o]:'')+'">'+(IC[i]&&!blk?'<div class="ic">'+IC[i]+'</div>':'')+'<div class="tx"><b>'+(i===20?'복지기금<br>접수처':t.n)+'</b>'+(t.t==="key"?'<small class="en">GOLDEN KEY</small>':'')+(t.p?'<small>'+t.p+'만</small>':'')+'</div>'+band+(i===20&&s.phase!=="lobby"?'<small class="fundv'+(FUNDV?' has':'')+'">'+(FUNDV?FUNDV+'만원 적립':'적립금 없음')+'</small>':'')+(i===SEOUL&&s.inst?'<small style="color:'+C[s.inst.p]+'">분할 '+s.inst.n+'/3</small>':'')+'<span class="tk">'+tk+'</span></div>';
   });
   const showK=!MOVING&&s.kc&&s.kc.n&&s.kc.n!==KDIS&&live;
-  let cc='<div class="logo lgf" role="img" aria-label="에어마블 GAME"></div><div class="cbox">';
   const ts=MOVING&&PS?PS:s,tc=ts.players[ts.turn]||{};
-  if(live)cc+='<div class="cturn">'+tokI(C[ts.turn],28)+(tc.id===uid?'내 차례':esc(tc.name)+' 차례')+'</div>';
-  else cc+='<div class="cturn" style="padding-left:18px">🏆 '+esc(s.winner)+' 우승!</div>';
-  cc+=diceSlot(s.dice,dsk);
-  if(wp)cc+='<div class="chint">날아갈 칸을 눌러 주세요</div>';
-  else cc+='<div class="cinfo">'+(s.dice[0]&&s.dice[0]===s.dice[1]&&live&&!MOVING?'<span class="cdb">더블!</span>':'')+'복지기금 '+money(FUNDV||0)+'  ·  황금열쇠 '+(s.deck||[]).length+'장</div>';
-  cc+='</div>';
-  if(showK){cc+='<div class="kpop'+(s.kc.n!==KANI?' anim':'')+'" data-kd="'+s.kc.n+'">'+keyCard(s.kc.c,"lg")+'<div class="kby">'+esc(s.kc.by)+'님이 뽑은 황금열쇠 · 누르면 닫혀요</div></div>';KANI=s.kc.n;}
-  {const ev=$("evl");if(ev)ev.classList.toggle("bot",!!showK);}
+  const calm=live&&!busyNow()&&dbtOf(s)<0&&!showK;          // 움직임·빚·황금열쇠가 없을 때만 가운데에서 고르기
+  const CB=(x,v,label,cls,on,sub,prim)=>{if(prim&&on!==false)PRIM=()=>act(x,v);return '<button class="ub '+cls+'"'+(on===false?' disabled':'')+' data-x="'+x+'"'+(v!=null&&v!==""?' data-v="'+v+'"':'')+'>'+label+(sub?'<small>'+sub+'</small>':'')+'</button>';};
+  const turnPill=()=>live?'<div class="cturn">'+tokI(C[ts.turn],28)+(tc.id===uid?'내 차례':esc(tc.name)+' 차례')+'</div>':'<div class="cturn" style="padding-left:18px">🏆 '+esc(s.winner)+' 우승!</div>';
+  const buyAt=calm&&s.phase==="buy"&&T[cur.pos]&&T[cur.pos].t==="city"?cur.pos:-1;
+  let cc,wd=false;
+  if(buyAt>=0){   // 땅 사기: 왼쪽 땅 증서, 오른쪽 사기 버튼
+    const t=T[buyAt];wd=true;
+    cc='<div class="cdeed">'+deedHTML(s,buyAt,-1,"center")+'</div><div class="cbox cbuy">'+turnPill();
+    if(my){const can=cur.money>=t.p;
+      cc+='<div class="cq"><b>'+t.n+'</b> 살까요?</div><div class="cpr">'+money(t.p)+'</div><div class="cmy">가진 돈 '+money(cur.money)+(can?' → 남는 돈 '+money(fm(cur.money-t.p)):'')+'</div>'
+        +CB("buy","",buyAt===SEOUL?"한 번에 사기":"사기","gold cbig",can,"",can);
+      if(buyAt===SEOUL&&!s.inst&&cur.money>=INST[0])cc+=CB("buyinst","","3번 나눠 사기","blue cmid",true,"34 · 33 · 33만원");
+      cc+=CB("pass","","안 사기","ghost cmid",true,"",!can);}
+    else cc+='<div class="cq"><b>'+esc(cur.name)+'</b> 님이<br><b>'+t.n+'</b>을(를)<br>살지 고민하는 중…</div><div class="dots"><i></i><i></i><i></i></div>';
+    cc+='</div>';
+  }else{
+    cc='<div class="logo lgf" role="img" aria-label="에어마블 GAME"></div><div class="cbox">'+turnPill()+diceSlot(s.dice,dsk);
+    if(wp)cc+='<div class="chint">날아갈 칸을 눌러 주세요</div>';
+    else if(calm&&my&&s.phase==="roll"&&!cur.space){   // 주사위 굴리기
+      if(cur.jail)cc+='<div class="cnote">⛓️ 무인도 · <b>더블</b>이면 탈출 (남은 '+cur.jail+'턴)</div>';
+      else if(s.dice[0]&&s.dice[0]===s.dice[1]&&(s.log||[]).slice(-4).includes(cur.name+" 더블! 한 번 더"))cc+='<div class="cnote">🎲 <b>더블!</b> 한 번 더 굴려요</div>';
+      else if(s.inst&&s.inst.p===me)cc+='<div class="cnote">🏯 이번에 서울 '+(s.inst.n+1)+'회차 <b>'+money(INST[s.inst.n])+'</b>을 내요</div>';
+      cc+='<div class="crow">'+CB("roll","","주사위 굴리기","gold cbig",true,"Space 키",true)+(cur.jail&&cur.cards.includes(ESC)?CB("useescape","","무인도 탈출권 쓰기","blue cesc"):'')+'</div>';}
+    else cc+='<div class="cinfo">'+(s.dice[0]&&s.dice[0]===s.dice[1]&&live&&!MOVING?'<span class="cdb">더블!</span>':'')+'복지기금 '+money(FUNDV||0)+'  ·  황금열쇠 '+(s.deck||[]).length+'장</div>';
+    cc+='</div>';}
+  if(showK){const kn=s.kc.n;cc+='<div class="kpop'+(s.kc.n!==KANI?' anim':'')+'" data-kd="'+s.kc.n+'">'+keyCard(s.kc.c,"lg")+'<div class="kby">'+esc(s.kc.by)+'님이 뽑은 황금열쇠 · 누르면 닫혀요'+(my&&s.phase!=="keygo"?' (Space)':'')+'</div></div>';KANI=s.kc.n;
+    if(my&&s.phase!=="keygo")PRIM=()=>{KDIS=kn;render();};}
+  {const ev=$("evl");if(ev)ev.classList.toggle("bot",!!showK||wd);}
   T.forEach((t,i)=>{const o=s.owners[i];POWN[i]=o==null?null:o;});PREADY=true;
   setTimeout(()=>renderTokens(S),0);
-  $("b").innerHTML=h+'<div class="c'+(EVLIVE?' hastoast':'')+(showK?' wk':'')+'">'+cc+"</div>";
+  $("b").innerHTML=h+'<div class="c'+(EVLIVE?' hastoast':'')+(showK?' wk':'')+(wd?' wd':'')+'">'+cc+"</div>";
   if(D3.ok){const dc=$("dc");if(dc&&D3.el.parentNode!==dc)dc.appendChild(D3.el);}
   if(DRN===-1&&s.rn==null)DRN=0;
   let rolled=false;
@@ -2153,13 +2223,12 @@ function actHTML(s,me){
   if(ph==="roll"){
     if(p.space)return tt("우주여행!","#b39cff","보드에서 <b>날아갈 칸</b>을 눌러요. 출발점을 지나면 월급도 받아요.");
     let sub="";if(p.jail)sub="무인도에 있어요. <b>더블</b>이 나오면 탈출! (남은 "+p.jail+"턴)";else if(s.inst&&s.inst.p===me)sub="이번에 서울 "+(s.inst.n+1)+"회차 <b>"+money(INST[s.inst.n])+"</b>을 내요";
-    h=tt("내 차례예요","var(--gold)",sub)+B("roll","","주사위 굴리기","gold x84 atbot",true,"Space 키",true);
-    if(p.jail&&p.cards.includes(ESC))h+=B("useescape","","무인도 탈출권 쓰기","blue");
+    h=tt("내 차례예요","var(--gold)",(sub?sub+"<br>":"")+"판 가운데의 <b>주사위 굴리기</b>를 누르거나 <b>Space</b> 키를 눌러요.");
     if(p.cards.includes(ESC))h+=B("sellescape","","탈출권 은행에 팔기 (+20만원)","ghost s48");
   }else if(ph==="buy"){const can=p.money>=t.p;
-    h=deedHead(p.pos)+'<div class="ads">주인 없는 땅이에요. 가진 돈 <b>'+money(p.money)+'</b></div>'+B("buy","","사기  -"+money(t.p),"gold",can,"",can);
-    if(p.pos===SEOUL&&!s.inst&&p.money>=INST[0])h+=B("buyinst","","3번 나눠 사기 (34·33·33만원)","blue s48",true,"");
-    h+=B("pass","","안 사기","ghost s48",true,"",!can);
+    h=deedHead(p.pos)+'<div class="ads">주인 없는 땅이에요. 판 가운데에서 <b>사기</b> 또는 <b>안 사기</b>를 골라요.<br>가진 돈 <b>'+money(p.money)+'</b>'+(can?'':' · 돈이 모자라요')+'</div>';
+    if(!BLK.has(p.pos)){const c=TL[p.pos].c;h+='<div class="ads">사면 나중에 지을 수 있어요<br>별장 '+money(c[0])+' · 빌딩 '+money(c[1])+' · 호텔 '+money(c[2])+'</div>';}
+    else h+='<div class="ads">건물을 짓지 않는 특수 칸이에요. 통행료 <b>'+money(SPT[p.pos])+'</b></div>';
   }else if(ph==="build"){const i=(s.pend||{}).i!=null?s.pend.i:p.pos,b=s.bl[i]||[0,0,0],base=(s.pend&&s.pend.base)||[0,0,0];
     h=deedHead(i);for(let k=0;k<3;k++){const ok=b[k]<CAP[k]&&p.money>=bc(i,k);
       h+='<div class="brow"><span class="eic">'+BSV[k]+'</span><div><b>'+BNAME[k]+'</b><small>'+money(bc(i,k))+' · '+b[k]+'/'+CAP[k]+'</small></div><span class="sp">'+(b[k]>base[k]?B("bld",i+":"+k+":-1","취소","ghost"):'')+B("bld",i+":"+k+":1","짓기","gold",ok)+'</span></div>';}
@@ -2256,11 +2325,18 @@ function renderModal(s){
       +P.map((q,k)=>q.id===uid?'':'<div class="mrow" style="height:50px;margin-bottom:8px">'+tokI(C[k],30)+'<span class="v" style="font-size:18px'+(q.out?';color:var(--dim)':'')+'">'+esc(q.name)+(q.out?' (파산)':'')+'</span>'
         +(!q.bot&&!s.solo&&NET.mode!=="peer"?'<button class="ub ghost" data-x="host" data-v="'+k+'" style="height:36px;font-size:14px">방장 넘기기</button>':'')
         +(!q.out?'<button class="ub red" data-h="cf" data-t="'+esc(q.name)+' 님을 내보낼까요?" data-s="게임 중이면 파산 처리돼요." data-y="내보내기" data-cx="kick" data-cv="'+k+'" style="height:36px;font-size:14px">내보내기</button>':'')+'</div>').join("")+'</div></div>';}
-  else if(MODAL==="assets"&&s&&me>=0){const p=s.players[me],ls=mine(s,me);
-    h=mbox(820,700,"내 땅 · 건물 팔기","가진 돈 "+money(p.money)+" · 판 돈은 바로 들어와요")+'<div class="as35">'+(ls.length?ls.map(i=>{const b=s.bl[i]||[0,0,0],g=T[i].g==="#111"?"#555":T[i].g;
-      return '<div class="asr" style="--g:'+g+'"><div class="nm" data-h="deed" data-i="'+i+'"><b>'+T[i].n+'</b><small>'+(BLK.has(i)?'특수 칸':'별장 '+b[0]+' · 빌딩 '+b[1]+' · 호텔 '+b[2])+'</small></div><span class="sp">'
-        +(BLK.has(i)?'':[2,1,0].map(k=>b[k]>0?'<button class="ub ghost" data-x="bld" data-v="'+i+':'+k+':-1"'+(live?'':' disabled')+'>'+BNAME[k]+' +'+bc(i,k)+'</button>':'').join(""))
-        +'<button class="ub red" data-x="sellland" data-v="'+i+'"'+(live?'':' disabled')+'>땅 팔기 +'+fm(landValue(s,i))+'</button></span></div>';}).join(""):'<div style="text-align:center;color:var(--dim);font-size:20px;margin-top:200px">가진 땅이 없어요</div>')+'</div></div>';}
+  else if(MODAL==="assets"&&s&&me>=0){const p=s.players[me],ls=mine(s,me),dbt=p.money<0;
+    if(!ls.includes(ASEL))ASEL=ls.length?ls[0]:-1;
+    h=mbox(1180,780,"내 땅 · 건물 팔기","가진 돈 "+money(p.money)+(dbt?' · <b style="color:var(--red)">'+money(fm(-p.money))+' 모자라요</b>':'')+" · 판 돈은 바로 들어와요");
+    if(!ls.length)h+='<div style="text-align:center;color:var(--dim);font-size:20px;margin-top:260px">가진 땅이 없어요</div></div>';
+    else{const i=ASEL,b=s.bl[i]||[0,0,0];
+      h+='<div class="sl38">'+ls.map(j=>{const bj=s.bl[j]||[0,0,0],g=T[j].g==="#111"?"#555":T[j].g;
+        return '<div class="slr'+(j===i?' on':'')+'" data-h="asel" data-i="'+j+'" style="--g:'+g+'"><b>'+T[j].n+'</b><small>'+(BLK.has(j)?'특수 칸':(bj[0]+bj[1]+bj[2]?['별장 '+bj[0],'빌딩 '+bj[1],'호텔 '+bj[2]].filter((x,k)=>bj[k]).join(' · '):'건물 없음'))+'</small><em>'+money(landValue(s,j))+'</em></div>';}).join("")+'</div>'
+        +'<div class="sd38">'+deedHTML(s,i,-1,"center")+'</div><div class="ss38"><div class="nm">'+T[i].n+'</div><div class="sub">지금 통행료 <b>'+money(toll(s,i))+'</b> · 땅과 건물 값 <b>'+money(landValue(s,i))+'</b></div>';
+      if(!BLK.has(i))[0,1,2].forEach(k=>{
+        h+='<div class="brow"><span class="eic">'+BSV[k]+'</span><div><b>'+BNAME[k]+' '+b[k]+'/'+CAP[k]+'</b><small>1채 '+money(bc(i,k))+'</small></div><span class="sp"><button class="ub ghost" data-x="bld" data-v="'+i+':'+k+':-1"'+(live&&b[k]>0?'':' disabled')+'>1채 팔기 +'+money(bc(i,k))+'</button></span></div>';});
+      else h+='<div class="ads" style="margin:10px 0 18px">건물을 짓지 않는 특수 칸이에요.</div>';
+      h+='<button class="ub red" data-x="sellland" data-v="'+i+'"'+(live?'':' disabled')+'>땅 전체 팔기 +'+money(landValue(s,i))+'</button><div class="ads" style="margin-top:8px">땅을 팔면 그 땅의 건물도 함께 팔려요.</div></div></div>';}}
   else if(MODAL==="pinfo"&&s){const P=s.players;if(!(PI>=0&&PI<P.length))PI=Math.max(0,me);
     const k=PI,p=P[k],ls=mine(s,k),lv=fm(ls.reduce((a,i)=>a+landValue(s,i),0)),owe=lOwe(p),L=LN(p);
     const nb=ls.reduce((a,i)=>{const b=s.bl[i];return a+(b&&!BLK.has(i)?b[0]+b[1]+b[2]:0);},0);
@@ -2309,7 +2385,7 @@ document.addEventListener("click",e=>{
   const cy=el.closest("[data-cyc]");if(cy){stop();cycOpt(cy.dataset.cyc,+cy.dataset.d);return;}
   const hb=el.closest("[data-h]");
   if(hb){const h=hb.dataset.h;
-    const mine2={pinfo:1,loanx:1,repayx:1,settings:1,bank:1,host:1,assets:1,deed:1,endhide:1,endshow:1,cf:1,cfyes:1,leaveask:1,solo:1,mclose:1,copy:1,dskin:1,keys:1};
+    const mine2={asel:1,pinfo:1,loanx:1,repayx:1,settings:1,bank:1,host:1,assets:1,deed:1,endhide:1,endshow:1,cf:1,cfyes:1,leaveask:1,solo:1,mclose:1,copy:1,dskin:1,keys:1};
     if(!mine2[h])return;
     stop();
     if(h==="loanx"||h==="repayx"){const e=$(h==="loanx"?"lnn":"rpn"),x=+((e||{}).value)||0,v=h==="loanx"?Math.round(x):Math.round(x*10)/10;if(v>=(h==="loanx"?1:0.1))act(h==="loanx"?"loan":"repay",v);else toast("금액을 적어 주세요");return;}
@@ -2317,6 +2393,7 @@ document.addEventListener("click",e=>{
     else if(h==="settings"||h==="bank"||h==="host"||h==="assets"||h==="dskin"||h==="keys")openM(h);
     else if(h==="deed"){const back=MODAL==="pinfo";MI=+hb.dataset.i;openM("deed");DBACK=back;}
     else if(h==="pinfo"){PI=+hb.dataset.k;openM("pinfo");}
+    else if(h==="asel"){ASEL=+hb.dataset.i;renderModal(S);}
     else if(h==="endhide"){ENDHIDE=true;render();}
     else if(h==="endshow"){ENDHIDE=false;render();}
     else if(h==="cf"){CONF={t:hb.dataset.t,s:hb.dataset.s,y:hb.dataset.y,st:"red",a:hb.dataset.cx,v:hb.dataset.cv};openM("cf");}
